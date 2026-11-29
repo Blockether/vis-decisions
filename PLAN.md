@@ -15,7 +15,7 @@ validated model variant. Preserve existing split Decide-1B downloads.
 ## 1. Runtime and unified library
 
 Rationale: both families need the same public training operations and one environment.
-Data: Transformers 5.17.0, GLiNER2 2.0.0, Laya 0.3.22, migrated SDK tests.
+Data: Transformers 5.17.0, GLiNER2 2.0.0, Laya 0.5.7, migrated SDK tests.
 Acceptance criteria: train, stop, resume, validate and export both families; FP32 parity.
 Unknowns: resolved by offline Laya and Decide-1B training, resume and FP32 parity tests.
 

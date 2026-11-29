@@ -532,7 +532,7 @@ def test_both_families_use_one_transformers_5_environment():
         (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
     )["project"]
     dependencies = set(project["dependencies"])
-    assert {"gliner2==2.0.0", "laya==0.3.22", "transformers==5.17.0"} <= dependencies
+    assert {"gliner2==2.0.0", "laya==0.5.7", "transformers==5.17.0"} <= dependencies
     assert "optional-dependencies" not in project
     assert not any("[train]" in requirement for requirement in dependencies)
 

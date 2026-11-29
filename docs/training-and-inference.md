@@ -52,7 +52,7 @@ uv sync --frozen --python 3.12
 ```
 
 The same environment trains all four families.
-It pins Transformers 5.17.0, GLiNER2 2.0.0, Laya 0.3.22 and PyTorch 2.14.0.
+It pins Transformers 5.17.0, GLiNER2 2.0.0, Laya 0.5.7 and PyTorch 2.14.0.
 The model releases contain weights and metadata, not Python dependency archives.
 
 Find a pinned model revision with `decisions.models()` or the Vis model catalog.

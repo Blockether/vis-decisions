@@ -1128,19 +1128,21 @@ wheels = [
 
 [[package]]
 name = "laya"
-version = "0.3.22"
+version = "0.5.7"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "cryptography" },
     { name = "huggingface-hub" },
     { name = "numpy" },
     { name = "safetensors" },
     { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
     { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
     { name = "transformers" },
+    { name = "vegaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/88/a7/d3cf23b51f8c7db94b7bbcacd0da16570f0edf70f02fc16e3fcec47fc844/laya-0.3.22.tar.gz", hash = "sha256:2c26d1b8e70f5620f990c4ed0cda66f17730fd51965450f755f4707255fb20c4", size = 670882, upload-time = "2026-09-29T17:48:27.061Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8f/a1/4b7fff120608b30f8db28bd8211dbbba44d7019afc9d03fe6cc4b2e036ff/laya-0.5.7.tar.gz", hash = "sha256:c18c1051f40e7f28d48ff5f2895301f49c197bdcc17d89b428cf068dbf7881c5", size = 1492839, upload-time = "2026-11-29T08:56:48.657Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/b0/81cae4af718581caf783457bc22b2ab6e3ecca22a9d3dd494d50c8c67654/laya-0.3.22-py3-none-any.whl", hash = "sha256:408e716b946a0566a9d4090117d4df9647540b6435e2f3dfed0b2c6b1abeed8a", size = 251583, upload-time = "2026-09-29T17:48:25.621Z" },
+    { url = "https://files.pythonhosted.org/packages/34/93/46c842eaa5d47867db55a1fca6d38f2b6ae872d5945654bf9141573fd3d5/laya-0.5.7-py3-none-any.whl", hash = "sha256:5dbdf3822196189bd9668719f848a3cac9ad0dfc771c3029b82cfc638965071c", size = 508923, upload-time = "2026-11-29T08:56:47.136Z" },
 ]
 
 [[package]]
@@ -2838,6 +2840,24 @@ wheels = [
 ]
 
 [[package]]
+name = "vegaml"
+version = "0.20.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "huggingface-hub" },
+    { name = "numpy" },
+    { name = "safetensors" },
+    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+    { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+    { name = "transformers" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6f/47/3845612592286545da43db81bfb80039792a2945c4cf2e69c5ba6f8863e5/vegaml-0.20.2.tar.gz", hash = "sha256:d87f7dd9bab25cfa72270a1d874c44828a20f08c97a8d0a04cdea552815de155", size = 242996, upload-time = "2026-11-29T08:35:39.355Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0b/45/2b4238dcccdfe22081a4574ccf103b65623aefd27abfcb10be5f143f5799/vegaml-0.20.2-py3-none-any.whl", hash = "sha256:2b028048b2e70e668098cda32492beac3146057a4bc16f0aa474f4123edf7164", size = 154168, upload-time = "2026-11-29T08:35:37.966Z" },
+]
+
+[[package]]
 name = "vis-agent"
 version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2882,7 +2902,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "gliner2", specifier = "==2.0.0" },
-    { name = "laya", specifier = "==0.3.22" },
+    { name = "laya", specifier = "==0.5.7" },
     { name = "onnx", specifier = "==1.23.1" },
     { name = "onnxruntime", specifier = "==1.30.0" },
     { name = "peft", specifier = "==0.21.1" },

@@ -15,7 +15,7 @@ authors = [{name = "Blockether"}]
 dependencies = [
   "vis-agent>=0.7.0",
   "gliner2==2.0.0",
-  "laya==0.3.22",
+  "laya==0.5.7",
   "torch==2.14.0",
   "transformers==5.17.0",
   "onnx==1.23.1",

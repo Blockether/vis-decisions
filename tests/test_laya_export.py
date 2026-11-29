@@ -122,6 +122,14 @@ CASES = [
 ]
 
 
+def served_answers(body):
+    """The answers of laya.serve without `x_jev_confidence`, which predict() omits (#302)."""
+    return {
+        qid: {key: value for key, value in answer.items() if key != "x_jev_confidence"}
+        for qid, answer in body["answers"].items()
+    }
+
+
 def assert_json_close(actual, expected, *, abs_tol=2e-4):
     if isinstance(expected, dict):
         assert actual.keys() == expected.keys()
@@ -246,7 +254,7 @@ def test_http_jev_contract_and_validation(artifacts, monkeypatch):
         assert response.status_code == 200
         body = response.json()
         assert_json_close(
-            body["answers"], artifacts["expected"]["mixed"]["result"]["answers"]
+            served_answers(body), artifacts["expected"]["mixed"]["result"]["answers"]
         )
         assert body["usage"] == artifacts["expected"]["mixed"]["result"]["usage"]
         bad = client.post(
@@ -446,7 +454,7 @@ def test_finetune_auto_export_reload_and_two_models_offline(artifacts, monkeypat
             body = response.json()
             assert body["routing"]["model"] == name
             assert_json_close(
-                body["answers"],
+                served_answers(body),
                 reference["answers"],
                 abs_tol=0.06,
             )
