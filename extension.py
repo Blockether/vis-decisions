@@ -50,7 +50,7 @@ for name, label, tag in (
     setattr(
         DecisionTools,
         name,
-        vis.method(
+        vis.extension.method(
             tag=tag,
             activity=vis.Activity(
                 label=label,
@@ -60,7 +60,7 @@ for name, label, tag in (
         )(getattr(DecisionTools, name)),
     )
 
-vis.register_extension(
+vis.extension.register(
     vis.Extension(
         name="vis-decisions",
         version="0.6.5",

@@ -16,7 +16,7 @@ from blockether.vis_decisions import tools
 @pytest.fixture
 def registered(monkeypatch):
     extensions = []
-    monkeypatch.setattr(vis, "register_extension", extensions.append)
+    monkeypatch.setattr(vis.extension, "register", extensions.append)
     runpy.run_path(str(Path(__file__).resolve().parents[1] / "extension.py"))
     assert len(extensions) == 1
     return extensions[0]
