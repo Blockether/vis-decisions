@@ -12,12 +12,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from blockether.vis.engine import (
-    GatewayClient,
-    GatewayError,
-    ProtocolError,
-    TransportError,
-)
+from blockether.vis.errors import GatewayError, ProtocolError, TransportError
+
+from blockether import vis
 
 from ._models import ARCHITECTURES, D3, DECISION2
 from ._publication import ProgressReader, package
@@ -31,10 +28,8 @@ class Decisions:
     model publication use separate, explicit APIs.
     """
 
-    def __init__(self, gateway: GatewayClient) -> None:
-        self._gateway = gateway
-        # vis-agent moved the generated route methods from the client to `client.routes`.
-        self._routes = getattr(gateway, "routes", gateway)
+    def __init__(self, gateway: vis.Client) -> None:
+        self._routes = gateway.routes
 
     def infer(
         self,
@@ -236,7 +231,7 @@ class Decisions:
             ref = f"sha256-{digest}"
             with archive.open("rb") as stream:
                 try:
-                    result = self._gateway.post_decision_model(
+                    result = self._routes.post_decision_model(
                         content=ProgressReader(stream, size, progress),
                         sha256=digest,
                         length=size,

@@ -1,30 +1,33 @@
 """The extension exports typed tools, explicit activities and no hidden activation."""
 
 import json
-import runpy
 from dataclasses import FrozenInstanceError
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from types import SimpleNamespace
 
-import blockether.vis.extension as vis
 import pytest
+from blockether.vis._declare import discover
 from test_decision_training import checkpoint
 
 from blockether.vis_decisions import tools
 
 
-@pytest.fixture
-def registered(monkeypatch):
-    extensions = []
-    monkeypatch.setattr(vis.extension, "register", extensions.append)
-    runpy.run_path(str(Path(__file__).resolve().parents[1] / "extension.py"))
-    assert len(extensions) == 1
-    return extensions[0]
+@pytest.fixture(scope="module")
+def registered():
+    spec = spec_from_file_location(
+        "decisions_extension", Path(__file__).resolve().parents[1] / "extension.py"
+    )
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return discover(module), module
 
 
 def test_registration_owns_all_six_typed_methods_and_effects(registered):
-    assert (registered.name, registered.alias) == ("vis-decisions", "decisions")
-    members = registered.symbols[0].contract["members"]
+    extension, _ = registered
+    assert (extension.name, extension.alias) == ("vis-decisions", "decisions")
+    symbol = extension.to_declaration()["symbols"][0]
+    members = symbol["methods"]
     tags = {member["name"].rsplit(".", 1)[-1]: member["tag"] for member in members}
     assert tags == {
         "models": "observation",
@@ -35,11 +38,11 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
         "package": "mutation",
     }
     for member in members:
-        assert member["returns"]
+        assert member["contract"]["returns"]
         name = member["name"].rsplit(".", 1)[-1]
-        activity = getattr(tools.DecisionTools, name).__vis_symbol_activity__
-        assert activity.label[0].isupper() and "_" not in activity.label
-        assert activity.show_start is (name not in {"models", "inspect_checkpoint"})
+        activity = member["activity"]
+        assert activity["label"][0].isupper() and "_" not in activity["label"]
+        assert activity["show_start"] is (name not in {"models", "inspect_checkpoint"})
 
 
 @pytest.mark.parametrize(
@@ -48,27 +51,33 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
 def test_every_activity_keeps_running_failure_cancelled_and_result_detail(
     registered, method
 ):
-    activity = getattr(tools.DecisionTools, method).__vis_symbol_activity__
-    running = activity.render(phase="start")
+    extension, module = registered
+    member = next(
+        row
+        for row in extension.to_declaration()["symbols"][0]["methods"]
+        if row["name"] == method
+    )
+    render = module._presentation(member["activity"]["label"])
+    running = render(phase="start")
     assert running.summary == "Running"
-    failure = activity.render(phase="failure", error=RuntimeError("invalid checksum"))
+    failure = render(phase="failure", error=RuntimeError("invalid checksum"))
     assert failure.summary == "Failed"
     assert [part.text for part in failure.content] == ["invalid checksum"]
-    assert activity.render(phase="cancelled").summary == "Cancelled"
+    assert render(phase="cancelled").summary == "Cancelled"
     if method == "models":
         result = [
             tools.ModelInfo(
                 "gliner2.5-decide-1b", "a" * 40, 4_142_645_738, 4_413_546_277
             )
         ]
-        rendered = activity.render(phase="success", result=result)
+        rendered = render(phase="success", result=result)
         assert rendered.summary == "1 models"
         assert "4,413,546,277" in rendered.content[0].text
-        empty = activity.render(phase="success", result=[])
+        empty = render(phase="success", result=[])
         assert (empty.summary, empty.content[0].text) == ("0 models", "No models")
     else:
         result = tools.ArchiveInfo("/tmp/inference.zip", "a" * 64, 123)
-        rendered = activity.render(phase="success", result=result)
+        rendered = render(phase="success", result=result)
         assert rendered.summary == "Completed"
         assert "/tmp/inference.zip" in rendered.content[0].text
         assert "a" * 64 in rendered.content[0].text

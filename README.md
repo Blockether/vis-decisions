@@ -4,13 +4,13 @@ Train, resume and validate Laya, GLiNER, Decision 2.0 and D3 decision models in 
 
 ## Install
 
-Add the extension to `vis.yml` and reload Vis. Local training requires Python 3.12 or newer and space for complete checkpoints.
+Add the extension to `vis.yml` and reload Vis. Use Vis 0.8 or newer. Local training requires Python 3.12 or newer and space for complete checkpoints.
 
 ```yaml
 extensions:
   vis-decisions:
     source: https://github.com/Blockether/vis-decisions
-    version: '0.6.7'
+    version: '0.7.0'
 ```
 
 ## Use

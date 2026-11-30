@@ -3,9 +3,11 @@
 import json
 
 import pytest
-from blockether.vis.engine import GatewayClient, GatewayError, ProtocolError, _client
+from blockether.vis._backend._transport import _gateway_error
+from blockether.vis.errors import GatewayError, ProtocolError
 from gateway_helpers import compatible, endpoint
 
+from blockether import vis
 from blockether.vis_decisions import Decisions
 
 
@@ -31,7 +33,7 @@ def test_decisions_infer_uses_existing_authenticated_gateway_client():
         }
 
     with endpoint(respond) as (url, calls):
-        with GatewayClient(url, token="test-credential") as client:
+        with vis.Client.gateway(url, token="test-credential") as client:
             decisions = Decisions(client)
             questions = {"truth": {"type": "noul", "instructions": "Is this true?"}}
             for model in ("model-a", "model-b", "model-a"):
@@ -69,7 +71,7 @@ def test_decision_input_limit_error_is_actionable_without_private_text(model):
         }
 
     with endpoint(respond) as (url, calls):
-        with GatewayClient(url, token="test-credential") as gateway:
+        with vis.Client.gateway(url, token="test-credential") as gateway:
             with pytest.raises(GatewayError) as raised:
                 Decisions(gateway).infer(
                     model=model,
@@ -106,7 +108,7 @@ def test_decision_input_limit_rejects_invalid_diagnostics(field, value):
         "max_input_tokens": 512,
         field: value,
     }
-    error = _client._gateway_error(
+    error = _gateway_error(
         400, json.dumps({"error": payload}).encode(), "test-credential"
     )
     assert error.code == "input-too-long"
@@ -119,7 +121,7 @@ def test_decision_input_limit_rejects_invalid_diagnostics(field, value):
 
 @pytest.mark.parametrize("code", ["input-too-long", "invalid-request"])
 def test_input_limit_without_counts_preserves_safe_error_handling(code):
-    error = _client._gateway_error(
+    error = _gateway_error(
         400,
         json.dumps({"error": {"type": code, "message": "test-credential"}}).encode(),
         "test-credential",
@@ -133,7 +135,7 @@ def test_input_limit_without_counts_preserves_safe_error_handling(code):
 
 @pytest.mark.parametrize("code", ["invalid-request", "input-too-long"])
 def test_error_counts_do_not_expose_credentials_or_unrelated_diagnostics(code):
-    error = _client._gateway_error(
+    error = _gateway_error(
         400,
         json.dumps(
             {
@@ -173,7 +175,7 @@ def test_decision_model_catalog_uses_gateway_auth_and_preserves_separate_states(
         }
 
     with endpoint(respond) as (url, calls):
-        with GatewayClient(url, token="test-credential") as client:
+        with vis.Client.gateway(url, token="test-credential") as client:
             decisions = Decisions(client)
             assert decisions.list_models() == [
                 {
@@ -243,7 +245,7 @@ def test_decisions_infer_reaches_openai_models_through_the_same_contract():
         }
 
     with endpoint(respond) as (url, _calls):
-        with GatewayClient(url, token="test-credential") as client:
+        with vis.Client.gateway(url, token="test-credential") as client:
             decisions = Decisions(client)
             [row] = decisions.list_models()
             assert row["model_ref"] == "openai/gpt-6-luna" and row["available"]

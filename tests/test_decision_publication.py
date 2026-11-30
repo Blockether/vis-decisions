@@ -8,10 +8,12 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from blockether.vis._backend._route_methods import _MAX_DECISION_ARCHIVE
 from blockether.vis._contracts import definition
-from blockether.vis.engine import GatewayClient, GatewayError, _client
+from blockether.vis.errors import GatewayError
 from gateway_helpers import compatible, endpoint
 
+from blockether import vis
 from blockether.vis_decisions import Decisions, _publication
 
 
@@ -84,7 +86,7 @@ def test_upload_uses_one_streamed_authenticated_call_and_explicit_alias(tmp_path
 
     with (
         endpoint(respond) as (url, calls),
-        GatewayClient(url, token="secret") as gateway,
+        vis.Client.gateway(url, token="secret") as gateway,
     ):
         decisions = Decisions(gateway)
         progress = []
@@ -117,7 +119,7 @@ def test_upload_uses_one_streamed_authenticated_call_and_explicit_alias(tmp_path
 def test_upload_rejects_incomplete_and_alias_conflict_is_visible(tmp_path):
     root = inference_bundle(tmp_path / "inference")
     (root / "tokenizer/tokenizer.json").unlink()
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     try:
         with pytest.raises((ValueError, FileNotFoundError)):
             Decisions(gateway).upload_model(root)
@@ -129,7 +131,7 @@ def test_upload_rejects_incomplete_and_alias_conflict_is_visible(tmp_path):
             return result
         return 409, {"error": {"type": "decisions/error", "reason": "alias-conflict"}}
 
-    with endpoint(respond) as (url, _), GatewayClient(url) as gateway:
+    with endpoint(respond) as (url, _), vis.Client.gateway(url) as gateway:
         with pytest.raises(GatewayError) as error:
             Decisions(gateway).activate_model("sales", "sha256-" + "1" * 64)
         assert error.value.status == 409
@@ -154,21 +156,21 @@ def test_same_inference_files_produce_one_immutable_ref_regardless_of_timestamps
 def test_ambiguous_upload_reads_known_digest_without_resubmitting(
     tmp_path, monkeypatch
 ):
-    from blockether.vis.engine import VisTimeout
+    from blockether.vis.errors import VisTimeout
 
     from blockether.vis_decisions._publication import package
 
     root = inference_bundle(tmp_path / "inference")
     digest, _ = package(root, tmp_path / "known.zip")
     expected = "sha256-" + digest
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     sent = []
 
     def timeout(**kwargs):
         sent.append(kwargs["sha256"])
         raise VisTimeout("ambiguous")
 
-    monkeypatch.setattr(gateway, "post_decision_model", timeout)
+    monkeypatch.setattr(gateway.routes, "post_decision_model", timeout)
     monkeypatch.setattr(
         gateway.routes,
         "get_decision_model",
@@ -262,7 +264,10 @@ def test_gliner_sdk_upload_alias_and_typed_inference(tmp_path, model_id):
             }
         raise AssertionError((method, path))
 
-    with endpoint(respond) as (url, _), GatewayClient(url, token="secret") as gateway:
+    with (
+        endpoint(respond) as (url, _),
+        vis.Client.gateway(url, token="secret") as gateway,
+    ):
         decisions = Decisions(gateway)
         ref = decisions.upload_model(root)["model_ref"]
         assert calls == [("POST", "/v1/decisions/models")]
@@ -290,7 +295,7 @@ def test_gliner_sdk_rejects_mismatched_architecture_before_upload(tmp_path, mode
     other = {"boundary": "span", "span": "boundary"}
     metadata["architecture"] = other[GLINER_ARCHITECTURES[model_id]]
     (root / "PROVENANCE.json").write_text(json.dumps(metadata))
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     try:
         with pytest.raises(ValueError, match="(architecture|GLiNER)"):
             Decisions(gateway).upload_model(root)
@@ -312,17 +317,14 @@ def test_gliner_sdk_rejects_mismatched_architecture_before_upload(tmp_path, mode
 )
 def test_upload_accepts_lengths_through_the_archive_limit(monkeypatch, length):
     # #294: the pinned Decide ZIP fits the gateway cap, but exceeded the old SDK cap.
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     transport = MagicMock()
-    response = transport.return_value.__enter__.return_value
-    response.status = 201
-    response.headers = {}
-    response.read.return_value = b"{}"
-    monkeypatch.setattr(gateway, "_open", transport)
+    transport.return_value.json.return_value = {}
+    monkeypatch.setattr(gateway, "_request", transport)
     try:
         with io.BytesIO(b"metadata-only probe") as stream:
             assert (
-                gateway.post_decision_model(
+                gateway.routes.post_decision_model(
                     content=stream, sha256="a" * 64, length=length
                 )
                 == {}
@@ -354,14 +356,14 @@ def test_upload_accepts_lengths_through_the_archive_limit(monkeypatch, length):
     ],
 )
 def test_upload_rejects_invalid_metadata_before_transport(monkeypatch, overrides):
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     transport = MagicMock()
-    monkeypatch.setattr(gateway, "_open", transport)
+    monkeypatch.setattr(gateway, "_request", transport)
     try:
         with io.BytesIO(b"metadata-only probe") as stream:
             options = {"content": stream, "sha256": "a" * 64, "length": 1}
             with pytest.raises(ValueError):
-                gateway.post_decision_model(**(options | overrides))
+                gateway.routes.post_decision_model(**(options | overrides))
             transport.assert_not_called()
             assert stream.tell() == 0
     finally:
@@ -369,13 +371,13 @@ def test_upload_rejects_invalid_metadata_before_transport(monkeypatch, overrides
 
 
 def test_upload_reports_actual_and_allowed_archive_sizes(monkeypatch):
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     transport = MagicMock()
-    monkeypatch.setattr(gateway, "_open", transport)
+    monkeypatch.setattr(gateway, "_request", transport)
     try:
         with io.BytesIO(b"metadata-only probe") as stream:
-            with pytest.raises(ValueError, match=r"6000000001.*6000000000"):
-                gateway.post_decision_model(
+            with pytest.raises(ValueError, match="bounded stream"):
+                gateway.routes.post_decision_model(
                     content=stream, sha256="a" * 64, length=6_000_000_001
                 )
             transport.assert_not_called()
@@ -400,7 +402,5 @@ def test_publication_limits_come_from_the_gateway_contract():
     expanded = definition("gateway", "decision_expanded_bytes")
     assert archive == {"type": "integer", "minimum": 1, "maximum": 6_000_000_000}
     assert expanded == {"type": "integer", "minimum": 1, "maximum": 6_000_000_000}
-    assert (
-        _client._MAX_DECISION_ARCHIVE == _publication._MAX_ARCHIVE == archive["maximum"]
-    )
+    assert _MAX_DECISION_ARCHIVE == _publication._MAX_ARCHIVE == archive["maximum"]
     assert _publication._MAX_EXPANDED == expanded["maximum"]

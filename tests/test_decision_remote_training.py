@@ -3,9 +3,10 @@
 import json
 
 import pytest
-from blockether.vis.engine import GatewayClient, GatewayError
+from blockether.vis.errors import GatewayError
 from gateway_helpers import compatible, endpoint
 
+from blockether import vis
 from blockether.vis_decisions import Decisions
 
 
@@ -38,7 +39,7 @@ def test_remote_training_job_lifecycle_without_uploading_private_rows():
 
     with (
         endpoint(respond) as (url, calls),
-        GatewayClient(url, token="secret") as gateway,
+        vis.Client.gateway(url, token="secret") as gateway,
     ):
         decisions = Decisions(gateway)
         assert decisions.start_training(**data)["job_id"] == job_id
@@ -55,7 +56,7 @@ def test_remote_training_job_lifecycle_without_uploading_private_rows():
 
 
 def test_remote_training_validates_local_filenames_and_preserves_gateway_failures():
-    gateway = GatewayClient("http://127.0.0.1:1")
+    gateway = vis.Client.gateway("http://127.0.0.1:1")
     try:
         with pytest.raises(ValueError):
             Decisions(gateway).start_training(
@@ -74,7 +75,7 @@ def test_remote_training_validates_local_filenames_and_preserves_gateway_failure
             "error": {"type": "decisions/error", "reason": "training-unavailable"}
         }
 
-    with endpoint(respond) as (url, _), GatewayClient(url) as gateway:
+    with endpoint(respond) as (url, _), vis.Client.gateway(url) as gateway:
         with pytest.raises(GatewayError) as error:
             Decisions(gateway).start_training(
                 train_data="training.jsonl",
@@ -116,7 +117,7 @@ def test_remote_training_explicit_model_family_and_resume(model_id):
         }
         return 202, {"job_id": current, "model_id": model_id, "status": "running"}
 
-    with endpoint(respond) as (url, calls), GatewayClient(url) as gateway:
+    with endpoint(respond) as (url, calls), vis.Client.gateway(url) as gateway:
         decisions = Decisions(gateway)
         result = decisions.start_training(
             model_id=model_id,
