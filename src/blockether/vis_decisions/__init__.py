@@ -10,9 +10,17 @@ import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, BinaryIO, cast
 
 from blockether.vis.errors import GatewayError, ProtocolError, TransportError
+from blockether.vis.types import (
+    DecisionAlias,
+    DecisionAnswer,
+    DecisionJob,
+    DecisionModel,
+    DecisionModelsModelsItem,
+    JSONValue,
+)
 
 from blockether import vis
 
@@ -38,7 +46,7 @@ class Decisions:
         state: str | dict[str, Any] | list[Any],
         questions: Mapping[str, Mapping[str, Any]],
         timeout: float | None = None,
-    ) -> dict[str, Any]:
+    ) -> DecisionAnswer:
         """Answer choice, score and noul questions, including the action head.
 
         ``model`` is required and must name an installed version or alias. Results keep
@@ -63,14 +71,20 @@ class Decisions:
         if not isinstance(questions, Mapping):
             raise ValueError("questions must be a mapping")
         result = self._routes.post_systemone(
-            body={"model": model, "state": state, "questions": dict(questions)},
+            body={
+                "model": model,
+                "state": state,
+                "questions": {key: dict(value) for key, value in questions.items()},
+            },
             timeout=timeout,
         )
         if not isinstance(result, dict):
             raise ProtocolError("decision response is not a JSON object")
         return result
 
-    def list_models(self, *, timeout: float | None = None) -> list[dict[str, Any]]:
+    def list_models(
+        self, *, timeout: float | None = None
+    ) -> list[DecisionModelsModelsItem]:
         """Read installed and in-memory states without downloading or loading a model."""
         result = self._routes.get_decision_models(timeout=timeout)
         if not isinstance(result, dict) or not isinstance(result.get("models"), list):
@@ -82,7 +96,7 @@ class Decisions:
 
     def get_model(
         self, model_ref: str, *, timeout: float | None = None
-    ) -> dict[str, Any]:
+    ) -> DecisionModel:
         """Read an immutable version, including after an ambiguous upload timeout."""
         result = self._routes.get_decision_model(model_ref, timeout=timeout)
         if not isinstance(result, dict) or result.get("model_ref") != model_ref:
@@ -91,7 +105,7 @@ class Decisions:
             )
         return result
 
-    def get_alias(self, alias: str, *, timeout: float | None = None) -> dict[str, Any]:
+    def get_alias(self, alias: str, *, timeout: float | None = None) -> DecisionAlias:
         """Read the alias and its current immutable version before changing it."""
         result = self._routes.get_decision_alias(alias, timeout=timeout)
         if not isinstance(result, dict) or result.get("alias") != alias:
@@ -105,7 +119,7 @@ class Decisions:
         *,
         expected_current: str | None = None,
         timeout: float | None = None,
-    ) -> dict[str, Any]:
+    ) -> DecisionAlias:
         """Create an unused alias, or CAS-update it with its exact previous ref.
 
         A conflict raises GatewayError(409). Upload and training do not activate
@@ -131,7 +145,7 @@ class Decisions:
         model_id: str = "laya-typed-decisions",
         source_job_id: str | None = None,
         timeout: float | None = None,
-    ) -> dict[str, Any]:
+    ) -> DecisionJob:
         """Train offline on approved gateway-local filenames, without uploading rows.
 
         For GLiNER, select ``gliner2.5-base``, ``gliner2.5-small``, ``gliner2.5-multi``,
@@ -165,7 +179,7 @@ class Decisions:
             raise ValueError("Unsupported decision training model_id")
         if source_job_id is not None and not _valid_job_id(source_job_id):
             raise ValueError("source_job_id must be a previously completed job id")
-        body = {name: value for name, (value, _) in names.items()}
+        body: dict[str, JSONValue] = {name: value for name, (value, _) in names.items()}
         if model_id != "laya-typed-decisions":
             body["model_id"] = model_id
         if source_job_id is not None:
@@ -183,7 +197,7 @@ class Decisions:
 
     def get_training_job(
         self, job_id: str, *, timeout: float | None = None
-    ) -> dict[str, Any]:
+    ) -> DecisionJob:
         """Read a durable job's stage, step, errors, metrics and final model_ref."""
         if not _valid_job_id(job_id):
             raise ValueError("Invalid decision training job id")
@@ -194,7 +208,7 @@ class Decisions:
 
     def cancel_training_job(
         self, job_id: str, *, timeout: float | None = None
-    ) -> dict[str, Any]:
+    ) -> DecisionJob:
         """Cancel a running trainer, or delete a terminal job's private checkpoint.
 
         Registered inference versions are immutable and remain available.
@@ -214,7 +228,7 @@ class Decisions:
         *,
         progress: Callable[[int, int], None] | None = None,
         timeout: float | None = None,
-    ) -> dict[str, Any]:
+    ) -> DecisionModel:
         """Verify and stream only FP32 inference files. Never upload training data.
 
         A transport timeout does not retry the mutation. A single safe GET for the known
@@ -232,7 +246,7 @@ class Decisions:
             with archive.open("rb") as stream:
                 try:
                     result = self._routes.post_decision_model(
-                        content=ProgressReader(stream, size, progress),
+                        content=cast(BinaryIO, ProgressReader(stream, size, progress)),
                         sha256=digest,
                         length=size,
                         timeout=timeout,

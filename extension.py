@@ -2,14 +2,32 @@
 
 from dataclasses import asdict
 
+from blockether.vis.types import ToolTag
+
 from blockether import vis
-from blockether.vis_decisions.tools import DecisionTools
+from blockether.vis_decisions.tools import (
+    ArchiveInfo,
+    CheckpointInfo,
+    DecisionTools,
+    ModelInfo,
+    TrainingOutcome,
+)
 
 
 def _presentation(label):
     """Preserve model identities, validation metrics, digests, paths and errors."""
 
-    def render(*, phase, result=None, error=None, **_):
+    def render(
+        *,
+        phase,
+        result: list[ModelInfo]
+        | CheckpointInfo
+        | TrainingOutcome
+        | ArchiveInfo
+        | None = None,
+        error=None,
+        **_,
+    ):
         if phase == "start":
             return vis.activity.ActivityPresentation(label, "Running")
         if phase == "failure":
@@ -20,6 +38,7 @@ def _presentation(label):
             return vis.activity.ActivityPresentation(label, "Cancelled")
         if phase != "success":
             return None
+        assert result is not None
         if isinstance(result, list):
             text = "\n".join(
                 f"{row.model_id}: training {row.training_bytes:,} bytes, inference {row.inference_bytes:,} bytes"
@@ -56,14 +75,16 @@ ext = vis.Extension(
 )
 
 
-for name, label, tag in (
+_BINDINGS: tuple[tuple[str, str, ToolTag], ...] = (
     ("models", "Read decision model catalog", "observation"),
     ("fetch", "Download training checkpoint", "mutation"),
     ("inspect_checkpoint", "Verify training checkpoint", "observation"),
     ("train", "Train decision model", "mutation"),
     ("prepare", "Export decision model", "mutation"),
     ("package", "Package decision model", "mutation"),
-):
+)
+
+for name, label, tag in _BINDINGS:
     ext.method(
         getattr(DecisionTools, name),
         tag=tag,
