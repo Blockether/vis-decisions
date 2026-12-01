@@ -13,7 +13,7 @@ extensions:
     version: '0.7.0'
 ```
 
-## Use
+## Use in `py3`
 
 Ask Vis to list model revisions and sizes. Select a complete checkpoint, then give Vis your training file, evaluation file, a new output directory and a quality policy. Use different rows in the two files.
 
@@ -26,7 +26,26 @@ Ask Vis to list model revisions and sizes. Select a complete checkpoint, then gi
 | `decisions.prepare(...)` | A validated FP32 export without training. |
 | `decisions.package(inference_bundle, destination)` | An inference archive, SHA-256 digest and size. |
 
-Training does not publish the model or activate an alias. Review the quality report before you import the model. To train in Python, resume a run, or ask an OpenAI classifier through the gateway, see the [training and inference guide](docs/training-and-inference.md). Use the [Vis decision-model guide](https://github.com/Blockether/vis/blob/main/resources/vis-docs/decision-models.md) to configure live decisions.
+Read revisions and download sizes before you fetch weights:
+
+```python
+await decisions.models()
+```
+
+Review the quality report before you import a model. Use the [Vis decision-model guide](https://github.com/Blockether/vis/blob/main/resources/vis-docs/decision-models.md) to configure live decisions.
+
+## From your code
+
+In a synchronous Vis extension callback, list the model revisions and training download sizes:
+
+```python
+from blockether import vis
+
+for model in vis.tools.decisions.models():
+    print(f"{model.model_id}@{model.revision}", model.training_bytes)
+```
+
+To use the standalone training library or resume a run, see the [training and inference guide](docs/training-and-inference.md).
 
 ## Configuration
 
