@@ -63,7 +63,7 @@ def _presentation(label):
 
 ext = vis.Extension(
     name="vis-decisions",
-    version="0.7.0",
+    version="0.7.1",
     description="Train, resume, validate and export Laya, GLiNER, Decision 2.0 and D3 models.",
     alias="decisions",
     prompt=(
