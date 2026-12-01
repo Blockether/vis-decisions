@@ -1,8 +1,15 @@
-# Vis Decisions
+# Vis Decisions guidance
+Python library: `src/blockether/vis_decisions/`.
 
-- `src/blockether/vis_decisions/` owns the ordinary Python library. Only `extension.py` imports the Vis extension host.
-- One environment runs Laya, GLiNER, Decision 2.0 and D3 with the pinned Transformers 5 version in `pyproject.toml` and `uv.lock`.
-- `Blockether/vis` owns model catalog metadata and model release assets. This repository consumes that catalog; do not copy it.
-- Preserve FP32 inference parity, immutable model versions, disjoint validation rows and private training data.
-- Every extension binding owns an Activity presentation and tests for running, success, failure and empty states.
-- Formatting and lint use ruff. Tests use pytest. Publish only verified changes, with the configured human Git identity.
+## Invariants
+- Vis host imports -> `extension.py` only.
+- Laya, GLiNER, Decision 2.0, D3 -> one Transformers 5 pin (`pyproject.toml`, `uv.lock`).
+- FP32 parity (`test_laya_export.py`), immutable versions (`test_decision_publication.py`), disjoint validation (`test_gliner_decision_training.py`), private training data.
+
+## Decide
+- Catalog and release assets -> use `Blockether/vis`; no copies.
+- Binding -> Activity; test running, success, failure and empty (`test_tools.py`).
+- Publish -> verify; use human Git identity.
+
+## Commands
+- Format/lint -> `ruff`; test -> `pytest`.
