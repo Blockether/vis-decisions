@@ -53,3 +53,21 @@ jobs:
           files: |
             dist/*.whl
             dist/*.tar.gz
+
+      # A release from GITHUB_TOKEN starts no other workflow, so this job starts the publication
+      # in the Vis Extension Center. The schedule in Blockether/vis also publishes the release,
+      # but GitHub starts scheduled runs some hours late.
+      - name: Publish the release in the Vis Extension Center
+        env:
+          GH_TOKEN: ${{ secrets.VIS_EXTENSION_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Set the VIS_EXTENSION_PUBLISH_TOKEN secret. Without it, the schedule in Blockether/vis publishes this release some hours later."
+            exit 0
+          fi
+          gh workflow run extension-publish.yml --repo Blockether/vis \
+            -f repository_url="https://github.com/$GITHUB_REPOSITORY" \
+            -f subdirectory="" \
+            -f release_tag="$GITHUB_REF_NAME" \
+            -f revision="$GITHUB_SHA"
