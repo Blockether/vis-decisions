@@ -92,7 +92,8 @@ D3 prompts have no padding, so each training step runs its rows one at a time.
 Set `device` in the training configuration to `auto`, `cpu`, `mps` or `cuda`.
 The default `auto` uses CUDA, then Apple MPS, then the CPU.
 On a Mac with Apple silicon, `auto` trains on the GPU through MPS.
-Export and validation always run on the CPU in FP32.
+Training export and validation run on the CPU in FP32.
+
 The progress events and the training report name the device that trained the model.
 
 If PyTorch MPS does not support an operation of a model, training stops with an error.
@@ -183,3 +184,25 @@ To run the Decide-1B acceptance test, set `VIS_GLINER_DECIDE_1B_CHECKPOINT` and 
 To run the Decision 2.0 export test, set `VIS_DECISION2_CHECKPOINT` to the upstream checkpoint.
 To run the D3 export test, set `VIS_D3_CHECKPOINT` to the upstream checkpoint.
 The real-model tests cover train, stop, resume, export and reopening in a new process.
+
+## Check an INT8 inference variant
+
+1. Install the pinned bundle with `vis-agent decisions models download --model NAME --precision fp32`.
+2. Run `python scripts/quantize_decision.py --source DIR --fp32-sha256 SHA --output MODEL.zip`.
+   Use the pinned FP32 archive SHA-256 from the Vis catalog for `SHA`. The command prints
+   the candidate archive digest and its file inventory. It does not change `DIR`.
+3. Extract the candidate into a new private directory. Verify its digest before writing
+   the digest to `.vis-verified` in that directory. Make a scratch JSON object keyed by
+   model ID. Map the ID to `sha256` for the candidate archive, `requires` for its file
+   names, and `fp32` and `int8` for the two extracted bundle paths.
+4. Prepare held-out JSONL rows. Use a `request` object with `state` and `questions`.
+   Use an `expected` object that maps each question ID to its correct label. Labels are
+   choice strings, zero-based score levels, or booleans for `noul`. For a score, the report uses
+   the level with the highest probability. Do not use training data.
+5. In a Vis checkout, run `clojure -M bench/decision-quantization.clj CATALOG ROWS MODEL fp32 FP32.json`.
+   Repeat with `int8` and `INT8.json` in a fresh JVM. Each run measures its first request,
+   then warms it twice, measures 20 repeats, and records answers for all rows.
+6. In this repository, run `python -m scripts.report_decision_quantization --rows ROWS --fp32 FP32.json --int8 INT8.json --archive MODEL.zip --data held-out`.
+   Publish only if answer agreement is at least 99 percent and the accuracy drop is at most
+   0.5 percentage points. Use `--data smoke` for a test set that must not qualify a variant.
+   Keep the request data and the answers private.

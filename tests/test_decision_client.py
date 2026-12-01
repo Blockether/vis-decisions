@@ -266,3 +266,41 @@ def test_decisions_infer_reaches_openai_models_through_the_same_contract():
     assert result["answers"]["intent"]["choice"] == "refund"
     assert "action" not in result["answers"]["intent"]
     assert result["answers"]["private"] == {"type": "refusal"}
+
+
+def test_decisions_infer_sends_explicit_precision():
+    def respond(method, path, body):
+        if result := compatible(method, path, body):
+            return result
+        assert (method, path) == ("POST", "/v1/systemone")
+        request = json.loads(body)
+        return 200, {
+            "model": request["model"],
+            "routing": {"precision": request["precision"]},
+            "answers": {},
+        }
+
+    with endpoint(respond) as (url, _):
+        with vis.Client.gateway(url) as gateway:
+            reply = Decisions(gateway).infer(
+                model="gliner2.5-small", state="example", questions={}, precision="int8"
+            )
+            assert reply["routing"]["precision"] == "int8"
+
+
+def test_decisions_infer_rejects_a_gateway_that_ignores_int8():
+    def respond(method, path, body):
+        if result := compatible(method, path, body):
+            return result
+        request = json.loads(body)
+        return 200, {"model": request["model"], "routing": {}, "answers": {}}
+
+    with endpoint(respond) as (url, _):
+        with vis.Client.gateway(url) as gateway:
+            with pytest.raises(ProtocolError):
+                Decisions(gateway).infer(
+                    model="laya-typed-decisions",
+                    state="example",
+                    questions={},
+                    precision="int8",
+                )

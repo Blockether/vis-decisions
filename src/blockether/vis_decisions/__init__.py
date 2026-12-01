@@ -45,6 +45,7 @@ class Decisions:
         model: str,
         state: str | dict[str, Any] | list[Any],
         questions: Mapping[str, Mapping[str, Any]],
+        precision: str | None = None,
         timeout: float | None = None,
     ) -> DecisionAnswer:
         """Answer choice, score and noul questions, including the action head.
@@ -58,6 +59,10 @@ class Decisions:
         OpenAI API key; a ChatGPT (Codex) sign-in does not work. These answers have no
         ``action`` head, ``routing.provider`` is ``"openai"``, and a declined question
         has ``{"type": "refusal"}``.
+
+        Set ``precision="int8"`` to use a pinned INT8 bundle. Set ``precision="fp32"``
+        to override the gateway default. Imported models and OpenAI do not support INT8.
+        A gateway that does not report INT8 routing raises ``ProtocolError``.
 
         GLiNER counts the state, instructions, criteria and structural tokens for
         each question against the installed encoder limit. It never truncates input.
@@ -75,11 +80,17 @@ class Decisions:
                 "model": model,
                 "state": state,
                 "questions": {key: dict(value) for key, value in questions.items()},
+                **({"precision": precision} if precision is not None else {}),
             },
             timeout=timeout,
         )
         if not isinstance(result, dict):
             raise ProtocolError("decision response is not a JSON object")
+        routing = result.get("routing")
+        if precision == "int8" and (
+            not isinstance(routing, dict) or routing.get("precision") != "int8"
+        ):
+            raise ProtocolError("the gateway did not answer with the INT8 bundle")
         return result
 
     def list_models(
