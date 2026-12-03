@@ -1,0 +1,87 @@
+{
+  "models": {
+    "arguments": {},
+    "result": [
+      {
+        "model_id": "laya-typed-decisions",
+        "revision": "pinned",
+        "inference_bytes": 10,
+        "training_bytes": 20
+      }
+    ],
+    "error": "Decision catalog unavailable"
+  },
+  "fetch": {
+    "arguments": {
+      "model_ref": "laya-typed-decisions@pinned",
+      "destination": "weights"
+    },
+    "result": {
+      "model_id": "laya-typed-decisions",
+      "revision": "pinned",
+      "path": "$ROOT/checkpoint",
+      "step": 0,
+      "max_steps": 0
+    },
+    "error": "Model download unavailable"
+  },
+  "inspect_checkpoint": {
+    "arguments": {
+      "path": "checkpoint"
+    },
+    "result": {
+      "model_id": "laya-typed-decisions",
+      "revision": "pinned",
+      "path": "$ROOT/checkpoint",
+      "step": 0,
+      "max_steps": 0
+    },
+    "error": "Unsupported decision training model identity"
+  },
+  "train": {
+    "arguments": {
+      "checkpoint": "checkpoint",
+      "train_data": "train.jsonl",
+      "eval_data": "eval.jsonl",
+      "training_config": "config.json",
+      "validation_policy": "policy.json",
+      "output_dir": "output"
+    },
+    "result": {
+      "checkpoint_dir": "$ROOT/checkpoint",
+      "inference_bundle": "$ROOT/inference",
+      "validation_report": "$ROOT/validation.json",
+      "decision_accuracy": 0.75,
+      "action_accuracy": 1.0
+    },
+    "error": "Validation rows overlap"
+  },
+  "prepare": {
+    "arguments": {
+      "checkpoint": "checkpoint",
+      "eval_data": "eval.jsonl",
+      "validation_policy": "policy.json",
+      "output_dir": "output"
+    },
+    "result": {
+      "checkpoint_dir": "$ROOT/checkpoint",
+      "inference_bundle": "$ROOT/inference",
+      "validation_report": "$ROOT/validation.json",
+      "decision_accuracy": 0.75,
+      "action_accuracy": null
+    },
+    "error": "Validation did not meet policy"
+  },
+  "package": {
+    "arguments": {
+      "inference_bundle": "inference",
+      "destination": "output.zip"
+    },
+    "result": {
+      "path": "$ROOT/output.zip",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 123
+    },
+    "error": "Decision inference bundle is missing"
+  }
+}

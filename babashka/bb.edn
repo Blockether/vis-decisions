@@ -1,0 +1,4 @@
+{:paths ["src"]
+ :tasks {test {:extra-paths ["test" "test/resources"]
+               :requires ([vis-decisions.core-test :as tests])
+               :task (tests/-main)}}}

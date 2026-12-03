@@ -32,7 +32,14 @@ category = "tools"
 source_paths = ["src"]
 
 [dependency-groups]
-dev = ["pytest>=9", "ruff>=0.14", "build>=1.2", "fastapi>=0.115", "httpx>=0.28"]
+dev = [
+  "pytest>=9",
+  "ruff>=0.14",
+  "build>=1.2",
+  "fastapi>=0.115",
+  "httpx>=0.28",
+  "jsonschema>=4.22,<5",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/blockether"]

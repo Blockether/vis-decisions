@@ -21,10 +21,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - uses: DeLaGuardo/setup-clojure@13.6.1
+        with:
+          bb: '1.12.214'
       - run: uv sync --frozen --python 3.12
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run python -m pytest -q
+      - run: bb test
+        working-directory: babashka
       - run: uv build
 
   release:
