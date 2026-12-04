@@ -20,8 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v6
         with:
+          # Use the Vis contract revision in the runtime SDK's sdk/vis.lock.
           repository: Blockether/vis
-          ref: e7ad56a1d4926476ae7ce4acfe70025c874927ca
+          ref: 56063c66fac878fab9759a9ee44cc356b90885fa
           path: .vis-engine
       - uses: astral-sh/setup-uv@v6
         with:

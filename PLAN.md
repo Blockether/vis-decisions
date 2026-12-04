@@ -4,7 +4,7 @@ One runtime, one extension, model assets stay in Vis releases.
 
 ## Context
 
-Move `packages/vis-agent/src/blockether/vis/decisions/` from Vis into
+The decision training code moved from the former Vis SDK tree to
 `src/blockether/vis_decisions/`. Vis keeps ONNX inference, the canonical
 `resources/vis-models/decisions.json`, verified downloads and durable gateway jobs.
 Remove wheelhouse artifacts and the two conflicting training environments.
