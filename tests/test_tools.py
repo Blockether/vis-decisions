@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 from blockether.vis._declare import discover
 from test_decision_training import checkpoint
+from vis_lang_interface.testing import assert_methods
 
 from blockether.vis_decisions import tools
 
@@ -28,6 +29,7 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
     assert (extension.name, extension.alias) == ("vis-decisions", "decisions")
     symbol = extension.to_declaration()["symbols"][0]
     members = symbol["methods"]
+    assert_methods(members)
     tags = {member["name"].rsplit(".", 1)[-1]: member["tag"] for member in members}
     assert tags == {
         "models": "observation",
@@ -41,7 +43,7 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
         assert member["contract"]["returns"]
         name = member["name"].rsplit(".", 1)[-1]
         activity = member["activity"]
-        assert activity["label"][0].isupper() and "_" not in activity["label"]
+        assert "_" not in activity["label"]
         assert activity["show_start"] is (name not in {"models", "inspect_checkpoint"})
 
 

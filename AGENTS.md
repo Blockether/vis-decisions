@@ -8,7 +8,7 @@ Python library: `src/blockether/vis_decisions/`.
 
 ## Decide
 - Catalog and release assets -> use `Blockether/vis`; no copies.
-- Binding -> Activity; test running, success, failure and empty (`test_tools.py`).
+- Test running, success, failure and empty Activity results (`test_tools.py`).
 - Publish -> verify; use human Git identity.
 
 ## Commands

@@ -3283,6 +3283,7 @@ dev = [
     { name = "jsonschema" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "vis-lang-interface" },
 ]
 
 [package.metadata]
@@ -3306,6 +3307,15 @@ dev = [
     { name = "jsonschema", specifier = ">=4.22,<5" },
     { name = "pytest", specifier = ">=9" },
     { name = "ruff", specifier = ">=0.14" },
+    { name = "vis-lang-interface", git = "https://github.com/Blockether/vis-lang-interface?rev=4f886a644a631825fb68e009248768e86ae826d9" },
+]
+
+[[package]]
+name = "vis-lang-interface"
+version = "5.2.0"
+source = { git = "https://github.com/Blockether/vis-lang-interface?rev=4f886a644a631825fb68e009248768e86ae826d9#4f886a644a631825fb68e009248768e86ae826d9" }
+dependencies = [
+    { name = "vis-agent" },
 ]
 
 [[package]]

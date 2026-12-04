@@ -39,6 +39,7 @@ dev = [
   "fastapi>=0.115",
   "httpx>=0.28",
   "jsonschema>=4.22,<5",
+  "vis-lang-interface @ git+https://github.com/Blockether/vis-lang-interface@4f886a644a631825fb68e009248768e86ae826d9",
 ]
 
 [tool.hatch.build.targets.wheel]
