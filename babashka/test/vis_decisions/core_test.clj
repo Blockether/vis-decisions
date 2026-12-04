@@ -11,8 +11,12 @@
 (def ^:private cases (json/parse-string (slurp (io/resource "decisions-tools.json"))))
 (def ^:private tools (get (json/parse-string (slurp "../vis-extension.json")) "tools"))
 
+(def ^:private handlers
+  (into {} (map (fn [{:keys [id fn]}] [(name id) fn]))
+        (get-in (load-file "extension.bb") [:vis/extension :tools])))
+
 (defn- call-tool [{:strs [id parameters]} arguments]
-  (let [tool (ns-resolve 'vis-decisions.core (symbol (str/replace id "_" "-")))]
+  (let [tool (get handlers id)]
     (apply tool (map #(get arguments (get % "name")) parameters))))
 
 (use-fixtures :each
