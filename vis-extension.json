@@ -1,1 +1,299 @@
-{"alias":"decisions","category":"tools","contract_version":2,"description":"Train, resume, validate and export Laya, GLiNER, Decision 2.0 and D3 models.","implementations":{"babashka":{"entry":"babashka\/extension.bb","ns":"vis-decisions.extension"},"python":{"entry":"extension.py"}},"name":"vis-decisions","prompts":{"babashka":"Use (decisions\/models) to list pinned model revisions. Use (decisions\/fetch model-ref destination) to download a verified checkpoint. Use (decisions\/train checkpoint train-data eval-data training-config validation-policy output-dir) to train or resume. Give separate training and evaluation rows. Use (decisions\/prepare checkpoint eval-data validation-policy output-dir) to export without training. Use (decisions\/package inference-bundle destination) to package only inference files. Training does not activate a gateway alias. To publish or activate a model, use the Decisions Python client.","python":"decisions trains Laya, GLiNER, Decision 2.0 and D3 with one runtime. fetch downloads only a verified checkpoint. train accepts local labeled rows and disjoint held-out rows, and resumes matching partial checkpoints. prepare exports without training; package includes inference files only. Training does not activate a gateway alias. Publishing and activation use the Decisions Python client."},"tools":[{"activity":{"label":"Read decision model catalog","presenter":"generic","show_start":false},"doc":"Read the public Vis release catalog without downloading model weights.","handler":"models","id":"models","parameters":[],"result":{"items":{"additionalProperties":false,"properties":{"inference_bytes":{"minimum":0,"type":"integer"},"model_id":{"type":"string"},"revision":{"type":"string"},"training_bytes":{"minimum":0,"type":"integer"}},"required":["model_id","revision","inference_bytes","training_bytes"],"type":"object"},"type":"array"},"tag":"observation"},{"activity":{"label":"Download training checkpoint","presenter":"generic"},"doc":"Download and verify the pinned training checkpoint, not dependencies.\n\nUse <id>@<revision> from models. Existing verified checkpoints are reused.\nLarge archives are joined from ordered parts and checked before extraction.","handler":"fetch","id":"fetch","parameters":[{"name":"model_ref","required":true,"type":"string"},{"name":"destination","required":true,"type":"string"}],"result":{"additionalProperties":false,"properties":{"max_steps":{"minimum":0,"type":"integer"},"model_id":{"type":"string"},"path":{"type":"string"},"revision":{"type":"string"},"step":{"minimum":0,"type":"integer"}},"required":["model_id","revision","path","step","max_steps"],"type":"object"},"tag":"mutation"},{"activity":{"label":"Verify training checkpoint","presenter":"generic","show_start":false},"doc":"Verify every local checkpoint file and read its resumable step; no network.","handler":"inspect-checkpoint","id":"inspect_checkpoint","parameters":[{"name":"path","required":true,"type":"string"}],"result":{"additionalProperties":false,"properties":{"max_steps":{"minimum":0,"type":"integer"},"model_id":{"type":"string"},"path":{"type":"string"},"revision":{"type":"string"},"step":{"minimum":0,"type":"integer"}},"required":["model_id","revision","path","step","max_steps"],"type":"object"},"tag":"observation"},{"activity":{"label":"Train decision model","presenter":"generic"},"doc":"Train or resume a checkpoint, then validate and export its heads.\n\nRows stay local. Matching partial runs resume; new rows start from saved weights.\nValidation rows must be disjoint from training. No alias is activated.","handler":"train","id":"train","parameters":[{"name":"checkpoint","required":true,"type":"string"},{"name":"train_data","required":true,"type":"string"},{"name":"eval_data","required":true,"type":"string"},{"name":"training_config","required":true,"type":"string"},{"name":"validation_policy","required":true,"type":"string"},{"name":"output_dir","required":true,"type":"string"}],"result":{"additionalProperties":false,"properties":{"action_accuracy":{"anyOf":[{"maximum":1,"minimum":0,"type":"number"},{"type":"null"}]},"checkpoint_dir":{"type":"string"},"decision_accuracy":{"maximum":1,"minimum":0,"type":"number"},"inference_bundle":{"type":"string"},"validation_report":{"type":"string"}},"required":["checkpoint_dir","inference_bundle","validation_report","decision_accuracy","action_accuracy"],"type":"object"},"tag":"mutation"},{"activity":{"label":"Export decision model","presenter":"generic"},"doc":"Export and validate unchanged weights; never train or activate an alias.","handler":"prepare","id":"prepare","parameters":[{"name":"checkpoint","required":true,"type":"string"},{"name":"eval_data","required":true,"type":"string"},{"name":"validation_policy","required":true,"type":"string"},{"name":"output_dir","required":true,"type":"string"}],"result":{"additionalProperties":false,"properties":{"action_accuracy":{"anyOf":[{"maximum":1,"minimum":0,"type":"number"},{"type":"null"}]},"checkpoint_dir":{"type":"string"},"decision_accuracy":{"maximum":1,"minimum":0,"type":"number"},"inference_bundle":{"type":"string"},"validation_report":{"type":"string"}},"required":["checkpoint_dir","inference_bundle","validation_report","decision_accuracy","action_accuracy"],"type":"object"},"tag":"mutation"},{"activity":{"label":"Package decision model","presenter":"generic"},"doc":"Verify and package FP32 inference files for import; exclude checkpoint and rows.","handler":"package","id":"package","parameters":[{"name":"inference_bundle","required":true,"type":"string"},{"name":"destination","required":true,"type":"string"}],"result":{"additionalProperties":false,"properties":{"bytes":{"minimum":0,"type":"integer"},"path":{"type":"string"},"sha256":{"pattern":"^[0-9a-f]{64}$","type":"string"}},"required":["path","sha256","bytes"],"type":"object"},"tag":"mutation"}],"version":"0.7.1"}
+{
+  "contract_version": 2,
+  "name": "vis-decisions",
+  "version": "0.7.1",
+  "description": "Train, resume, validate and export Laya, GLiNER, Decision 2.0 and D3 models.",
+  "category": "tools",
+  "alias": "decisions",
+  "prompts": {
+    "babashka": "Use (decisions/models) to list pinned model revisions. Use (decisions/fetch model-ref destination) to download a verified checkpoint. Use (decisions/train checkpoint train-data eval-data training-config validation-policy output-dir) to train or resume. Give separate training and evaluation rows. Use (decisions/prepare checkpoint eval-data validation-policy output-dir) to export without training. Use (decisions/package inference-bundle destination) to package only inference files. Training does not activate a gateway alias. To publish or activate a model, use the Decisions Python client.",
+    "python": "decisions trains Laya, GLiNER, Decision 2.0 and D3 with one runtime. fetch downloads only a verified checkpoint. train accepts local labeled rows and disjoint held-out rows, and resumes matching partial checkpoints. prepare exports without training; package includes inference files only. Training does not activate a gateway alias. Publishing and activation use the Decisions Python client."
+  },
+  "$defs": {
+    "CheckpointInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "max_steps": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "step": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model_id",
+        "revision",
+        "path",
+        "step",
+        "max_steps"
+      ],
+      "type": "object"
+    },
+    "TrainingOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "action_accuracy": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checkpoint_dir": {
+          "type": "string"
+        },
+        "decision_accuracy": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "inference_bundle": {
+          "type": "string"
+        },
+        "validation_report": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "checkpoint_dir",
+        "inference_bundle",
+        "validation_report",
+        "decision_accuracy",
+        "action_accuracy"
+      ],
+      "type": "object"
+    }
+  },
+  "tools": [
+    {
+      "activity": {
+        "label": "Read decision model catalog",
+        "presenter": "generic",
+        "show_start": false
+      },
+      "doc": "Read the public Vis release catalog without downloading model weights.",
+      "id": "models",
+      "parameters": [],
+      "result": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "inference_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "model_id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string"
+            },
+            "training_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "model_id",
+            "revision",
+            "inference_bytes",
+            "training_bytes"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "tag": "observation"
+    },
+    {
+      "activity": {
+        "label": "Download training checkpoint",
+        "presenter": "generic"
+      },
+      "doc": "Download and verify the pinned training checkpoint, not dependencies.\n\nUse <id>@<revision> from models. Existing verified checkpoints are reused.\nLarge archives are joined from ordered parts and checked before extraction.",
+      "id": "fetch",
+      "parameters": [
+        {
+          "name": "model_ref",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "destination",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "$ref": "#/$defs/CheckpointInfo"
+      },
+      "tag": "mutation"
+    },
+    {
+      "activity": {
+        "label": "Verify training checkpoint",
+        "presenter": "generic",
+        "show_start": false
+      },
+      "doc": "Verify every local checkpoint file and read its resumable step; no network.",
+      "id": "inspect_checkpoint",
+      "parameters": [
+        {
+          "name": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "$ref": "#/$defs/CheckpointInfo"
+      },
+      "tag": "observation"
+    },
+    {
+      "activity": {
+        "label": "Train decision model",
+        "presenter": "generic"
+      },
+      "doc": "Train or resume a checkpoint, then validate and export its heads.\n\nRows stay local. Matching partial runs resume; new rows start from saved weights.\nValidation rows must be disjoint from training. No alias is activated.",
+      "id": "train",
+      "parameters": [
+        {
+          "name": "checkpoint",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "train_data",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "eval_data",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "training_config",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "validation_policy",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "output_dir",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "$ref": "#/$defs/TrainingOutcome"
+      },
+      "tag": "mutation"
+    },
+    {
+      "activity": {
+        "label": "Export decision model",
+        "presenter": "generic"
+      },
+      "doc": "Export and validate unchanged weights; never train or activate an alias.",
+      "id": "prepare",
+      "parameters": [
+        {
+          "name": "checkpoint",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "eval_data",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "validation_policy",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "output_dir",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "$ref": "#/$defs/TrainingOutcome"
+      },
+      "tag": "mutation"
+    },
+    {
+      "activity": {
+        "label": "Package decision model",
+        "presenter": "generic"
+      },
+      "doc": "Verify and package FP32 inference files for import; exclude checkpoint and rows.",
+      "id": "package",
+      "parameters": [
+        {
+          "name": "inference_bundle",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "destination",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "tag": "mutation"
+    }
+  ],
+  "implementations": {
+    "babashka": {
+      "entry": "babashka/extension.bb",
+      "ns": "vis-decisions.extension"
+    },
+    "python": {
+      "entry": "extension.py"
+    }
+  }
+}

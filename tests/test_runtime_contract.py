@@ -57,8 +57,9 @@ def test_contract_matches_python_registration(registered):
             }
             for p in parameters
         ]
-        Draft202012Validator.check_schema(row["result"])
-        Draft202012Validator(row["result"]).validate(CASES[row["id"]]["result"])
+        result_schema = {"$defs": CONTRACT["$defs"], **row["result"]}
+        Draft202012Validator.check_schema(result_schema)
+        Draft202012Validator(result_schema).validate(CASES[row["id"]]["result"])
 
 
 def test_contract_conforms_to_vis_schema():
