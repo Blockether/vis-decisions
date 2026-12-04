@@ -18,6 +18,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          repository: Blockether/vis
+          ref: e7ad56a1d4926476ae7ce4acfe70025c874927ca
+          path: .vis-engine
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -28,6 +33,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run python -m pytest -q
+        env:
+          VIS_CONTRACT_SCHEMA_DIR: ${{ github.workspace }}/.vis-engine/packages/vis-contract/resources/vis-contract/schema
       - run: bb test
         working-directory: babashka
       - run: uv build
@@ -44,12 +51,13 @@ jobs:
       - name: Verify the release version
         run: |
           uv run --no-project --python 3.12 python - <<'PY'
+          import json
           import os
           import tomllib
           from pathlib import Path
           version = tomllib.loads(Path('pyproject.toml').read_text())['project']['version']
           assert os.environ['GITHUB_REF_NAME'] == f'v{version}'
-          assert f'version="{version}"' in Path('extension.py').read_text()
+          assert json.loads(Path('vis-extension.json').read_text())['version'] == version
           PY
       - run: uv build
       - uses: softprops/action-gh-release@v2

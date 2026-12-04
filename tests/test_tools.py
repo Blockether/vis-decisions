@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 from blockether.vis._declare import discover
+from blockether.vis._extension_bindings import PackageBindings, current
 from test_decision_training import checkpoint
-from vis_lang_interface.testing import assert_methods
 
 from blockether.vis_decisions import tools
 
@@ -20,17 +20,22 @@ def registered():
         "decisions_extension", Path(__file__).resolve().parents[1] / "extension.py"
     )
     module = module_from_spec(spec)
-    spec.loader.exec_module(module)
+    manifest = Path(spec.origin).with_name("vis-extension.json")
+    token = current.set(PackageBindings(json.loads(manifest.read_text())))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        current.reset(token)
     return discover(module), module
 
 
 def test_registration_owns_all_six_typed_methods_and_effects(registered):
     extension, _ = registered
     assert (extension.name, extension.alias) == ("vis-decisions", "decisions")
-    symbol = extension.to_declaration()["symbols"][0]
-    members = symbol["methods"]
-    assert_methods(members)
-    tags = {member["name"].rsplit(".", 1)[-1]: member["tag"] for member in members}
+    group = extension.to_declaration()["groups"][0]
+    assert group["namespace"] == "decisions"
+    members = group["methods"]
+    tags = {member["id"]: member["tag"] for member in members}
     assert tags == {
         "models": "observation",
         "inspect_checkpoint": "observation",
@@ -40,11 +45,12 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
         "package": "mutation",
     }
     for member in members:
-        assert member["contract"]["returns"]
-        name = member["name"].rsplit(".", 1)[-1]
+        name = member["id"]
         activity = member["activity"]
         assert "_" not in activity["label"]
-        assert activity["show_start"] is (name not in {"models", "inspect_checkpoint"})
+        assert activity.get("show_start", True) is (
+            name not in {"models", "inspect_checkpoint"}
+        )
 
 
 @pytest.mark.parametrize(
@@ -53,13 +59,8 @@ def test_registration_owns_all_six_typed_methods_and_effects(registered):
 def test_every_activity_keeps_running_failure_cancelled_and_result_detail(
     registered, method
 ):
-    extension, module = registered
-    member = next(
-        row
-        for row in extension.to_declaration()["symbols"][0]["methods"]
-        if row["name"] == method
-    )
-    render = module._presentation(member["activity"]["label"])
+    _, module = registered
+    render = module._activity(method).render
     running = render(phase="start")
     assert running.summary == "Running"
     failure = render(phase="failure", error=RuntimeError("invalid checksum"))

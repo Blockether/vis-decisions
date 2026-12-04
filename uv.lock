@@ -3244,8 +3244,8 @@ wheels = [
 
 [[package]]
 name = "vis-agent"
-version = "0.8.0"
-source = { registry = "https://pypi.org/simple" }
+version = "0.9.2"
+source = { git = "https://github.com/Blockether/vis?subdirectory=packages%2Fvis-agent&rev=e7ad56a1d4926476ae7ce4acfe70025c874927ca#e7ad56a1d4926476ae7ce4acfe70025c874927ca" }
 dependencies = [
     { name = "harbor" },
     { name = "httpx" },
@@ -3253,10 +3253,6 @@ dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
     { name = "referencing" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/65/d6/51ee7f42323d5ec94985e1fffaa1eff241fdb9694cb93fb175e7d07e8f2f/vis_agent-0.8.0.tar.gz", hash = "sha256:72991d55aa3ae39f42ede32cd2e6070081503c5b6794bcbd80e81183ae28b741", size = 984294, upload-time = "2026-11-30T10:31:36.025Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/43/9c/be95b7b94deea560372a76086043b9e2a19f6570d6e03fd1e1931a9aef49/vis_agent-0.8.0-py3-none-any.whl", hash = "sha256:823b4432eacb0694780ac3358dfbef0b3f6c8166d9eb837968942d7cf1b53b39", size = 744894, upload-time = "2026-11-30T10:31:34.529Z" },
 ]
 
 [[package]]
@@ -3296,7 +3292,7 @@ requires-dist = [
     { name = "torch", marker = "sys_platform != 'linux'", specifier = "==2.14.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = "==2.14.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "transformers", specifier = "==5.17.0" },
-    { name = "vis-agent", specifier = ">=0.8.0" },
+    { name = "vis-agent", git = "https://github.com/Blockether/vis?subdirectory=packages%2Fvis-agent&rev=e7ad56a1d4926476ae7ce4acfe70025c874927ca" },
 ]
 
 [package.metadata.requires-dev]
@@ -3307,13 +3303,13 @@ dev = [
     { name = "jsonschema", specifier = ">=4.22,<5" },
     { name = "pytest", specifier = ">=9" },
     { name = "ruff", specifier = ">=0.14" },
-    { name = "vis-lang-interface", git = "https://github.com/Blockether/vis-lang-interface?rev=4f886a644a631825fb68e009248768e86ae826d9" },
+    { name = "vis-lang-interface", git = "https://github.com/Blockether/vis-lang-interface?rev=7085968f36c328e2a88e2a37a54a3a0382e4cd35" },
 ]
 
 [[package]]
 name = "vis-lang-interface"
 version = "5.2.0"
-source = { git = "https://github.com/Blockether/vis-lang-interface?rev=4f886a644a631825fb68e009248768e86ae826d9#4f886a644a631825fb68e009248768e86ae826d9" }
+source = { git = "https://github.com/Blockether/vis-lang-interface?rev=7085968f36c328e2a88e2a37a54a3a0382e4cd35#7085968f36c328e2a88e2a37a54a3a0382e4cd35" }
 dependencies = [
     { name = "vis-agent" },
 ]

@@ -39,7 +39,7 @@ dev = [
   "fastapi>=0.115",
   "httpx>=0.28",
   "jsonschema>=4.22,<5",
-  "vis-lang-interface @ git+https://github.com/Blockether/vis-lang-interface@4f886a644a631825fb68e009248768e86ae826d9",
+  "vis-lang-interface @ git+https://github.com/Blockether/vis-lang-interface@7085968f36c328e2a88e2a37a54a3a0382e4cd35",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -57,4 +57,6 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.uv.sources]
+# TODO: Use the next released Vis SDK.
+vis-agent = { git = "https://github.com/Blockether/vis", rev = "e7ad56a1d4926476ae7ce4acfe70025c874927ca", subdirectory = "packages/vis-agent" }
 torch = [{index = "pytorch-cpu", marker = "sys_platform == 'linux'"}]

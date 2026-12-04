@@ -2,8 +2,6 @@
 
 from dataclasses import asdict
 
-from blockether.vis.types import ToolTag
-
 from blockether import vis
 from blockether.vis_decisions.tools import (
     ArchiveInfo,
@@ -61,38 +59,28 @@ def _presentation(label):
     return render
 
 
-ext = vis.Extension(
-    name="vis-decisions",
-    version="0.7.1",
-    description="Train, resume, validate and export Laya, GLiNER, Decision 2.0 and D3 models.",
-    alias="decisions",
-    prompt=(
-        "decisions trains Laya, GLiNER, Decision 2.0 and D3 with one runtime. fetch downloads only a verified checkpoint. "
-        "train accepts local labeled rows and disjoint held-out rows, and resumes matching partial checkpoints. "
-        "prepare exports without training; package includes inference files only. "
-        "Training does not activate a gateway alias. Publishing and activation use the Decisions Python client."
-    ),
-)
+ext = vis.Extension()
 
 
-_BINDINGS: tuple[tuple[str, str, ToolTag], ...] = (
-    ("models", "Read decision model catalog", "observation"),
-    ("fetch", "Download training checkpoint", "mutation"),
-    ("inspect_checkpoint", "Verify training checkpoint", "observation"),
-    ("train", "Train decision model", "mutation"),
-    ("prepare", "Export decision model", "mutation"),
-    ("package", "Package decision model", "mutation"),
-)
+def _activity(method):
+    """Use the declared label for the detailed Activity output."""
 
-for name, label, tag in _BINDINGS:
-    ext.method(
-        getattr(DecisionTools, name),
-        tag=tag,
-        activity=vis.activity.Activity(
-            label=label,
-            show_start=name not in {"models", "inspect_checkpoint"},
-            render=_presentation(label),
-        ),
-    )
+    def render(**event):
+        rows = ext.to_declaration()["groups"][0]["methods"]
+        label = next(row["activity"]["label"] for row in rows if row["id"] == method)
+        return _presentation(label)(**event)
+
+    return vis.activity.Activity(render=render)
+
+
+for method in (
+    DecisionTools.models,
+    DecisionTools.fetch,
+    DecisionTools.inspect_checkpoint,
+    DecisionTools.train,
+    DecisionTools.prepare,
+    DecisionTools.package,
+):
+    ext.method(method, activity=_activity(method.__name__))
 
 ext.expose(DecisionTools(), name="decisions")

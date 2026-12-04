@@ -36,18 +36,13 @@ def test_contract_matches_python_registration(registered):
         CONTRACT["version"]
         == tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     )
-    assert CONTRACT["description"] == declaration["description"]
-    assert CONTRACT["alias"] == declaration["alias"]
-    assert CONTRACT["prompts"]["python"] == declaration["prompt"]
-    methods = {
-        method["name"]: method for method in declaration["symbols"][0]["methods"]
-    }
-    assert set(methods) == set(CASES) == {row["id"] for row in CONTRACT["tools"]}
-    for row in CONTRACT["tools"]:
-        method = methods[row["id"]]
-        assert row["tag"] == method["tag"]
-        assert row["doc"] == inspect.getdoc(method["fn"])
-        parameters = inspect.signature(method["fn"], eval_str=True).parameters.values()
+    assert declaration == CONTRACT
+    methods = CONTRACT["groups"][0]["methods"]
+    assert set(CASES) == {row["id"] for row in methods}
+    impl = tools.DecisionTools()
+    for row in methods:
+        method = getattr(impl, row["id"])
+        parameters = inspect.signature(method, eval_str=True).parameters.values()
         assert all(p.annotation is str for p in parameters)
         assert row["parameters"] == [
             {

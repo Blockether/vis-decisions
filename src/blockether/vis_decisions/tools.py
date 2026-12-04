@@ -97,7 +97,6 @@ class DecisionTools:
     def train(
         self,
         checkpoint: str,
-        *,
         train_data: str,
         eval_data: str,
         training_config: str,
@@ -123,7 +122,6 @@ class DecisionTools:
     def prepare(
         self,
         checkpoint: str,
-        *,
         eval_data: str,
         validation_policy: str,
         output_dir: str,
