@@ -8,21 +8,18 @@ import subprocess
 import tomllib
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
-from runpy import run_path
 from types import SimpleNamespace
 
 import pytest
 import test_tools
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
-from test_decision_publication import inference_bundle
 from test_decision_training import checkpoint
 
 from blockether.vis_decisions import tools
 
 ROOT = Path(__file__).resolve().parents[1]
 BABASHKA = ROOT / "babashka"
-BACKEND = BABASHKA / "src/vis_decisions/backend.py"
 CONTRACT = json.loads((ROOT / "vis-extension.json").read_text())
 CASES = json.loads((BABASHKA / "test/resources/decisions-tools.json").read_text())
 registered = test_tools.registered
@@ -77,7 +74,7 @@ def _wire(data):
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_python_and_backend_match_babashka_fixtures(name, tmp_path, monkeypatch):
+def test_python_library_matches_tool_fixtures(name, tmp_path, monkeypatch):
     """Use real DecisionTools, with stubs for downloads and the native trainer."""
     root = checkpoint(tmp_path / "checkpoint")
     report = tmp_path / "validation.json"
@@ -132,40 +129,22 @@ def test_python_and_backend_match_babashka_fixtures(name, tmp_path, monkeypatch)
     case = CASES[name]
     args = case["arguments"]
     python = _wire(getattr(tools.DecisionTools(), name)(**args))
-    dispatch = run_path(str(BACKEND))["dispatch"]
-    backend = dispatch({"tool": name, "arguments": args})
-    assert (
-        backend
-        == python
-        == json.loads(json.dumps(case["result"]).replace("$ROOT", str(tmp_path)))
+    assert python == json.loads(
+        json.dumps(case["result"]).replace("$ROOT", str(tmp_path))
     )
     if name in {"train", "prepare"}:
-        assert (
-            calls
-            == [{k: v for k, v in args.items() if k != "checkpoint"}, "closed"] * 2
-        )
+        assert calls == [{k: v for k, v in args.items() if k != "checkpoint"}, "closed"]
 
 
-@pytest.mark.skipif(
-    not os.environ.get("VIS_DECISIONS_UV_INTEGRATION"),
-    reason="Set VIS_DECISIONS_UV_INTEGRATION=1 to provision the pinned backend",
-)
-def test_babashka_uv_backend_matches_python_for_real_files(tmp_path, monkeypatch):
-    checkpoint(tmp_path / "checkpoint")
-    inference_bundle(tmp_path / "inference")
-    monkeypatch.chdir(tmp_path)
-    python = tools.DecisionTools()
-    expected = [
-        asdict(python.inspect_checkpoint("checkpoint")),
-        asdict(python.package("inference", "out.zip")),
-    ]
-    (tmp_path / "out.zip").unlink()
-    with pytest.raises(ValueError) as error:
-        python.fetch("unknown@pinned", "weights")
-    expected.append({"error": str(error.value)})
-
+def test_babashka_checkpoint_matches_python(tmp_path):
     bb = shutil.which("bb")
-    assert bb, "Install Babashka to run backend parity"
+    if not bb:
+        pytest.skip("Install Babashka to compare checkpoint inspection")
+
+    checkpoint(tmp_path / "checkpoint")
+    expected = asdict(
+        tools.DecisionTools().inspect_checkpoint(str(tmp_path / "checkpoint"))
+    )
     process = subprocess.run(
         [
             bb,
@@ -174,15 +153,26 @@ def test_babashka_uv_backend_matches_python_for_real_files(tmp_path, monkeypatch
             "-e",
             """(require '[vis-decisions.core :as decisions] '[cheshire.core :as json])
             (binding [vis.extension/*host-call* (constantly (System/getProperty "user.dir"))]
-              (println (json/generate-string
-                        [(decisions/inspect-checkpoint "checkpoint")
-                         (decisions/package "inference" "out.zip")
-                         (try (decisions/fetch "unknown@pinned" "weights")
-                              (catch Exception e {:error (ex-message e)}))])))""",
+              (println (json/generate-string (decisions/inspect-checkpoint "checkpoint"))))""",
         ],
+        cwd=tmp_path,
         check=True,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=30,
     )
     assert json.loads(process.stdout) == expected
+
+
+def test_worker_does_not_download_models(registered, monkeypatch):
+    _, module = registered
+
+    def no_network(*args):
+        pytest.fail("The worker must not attempt a download")
+
+    monkeypatch.setattr(tools, "_manifest", no_network)
+    monkeypatch.setattr(tools.TrainingBundle, "fetch", no_network)
+    with pytest.raises(RuntimeError, match="no network access"):
+        module.OfflineDecisionTools().models()
+    with pytest.raises(RuntimeError, match="no network access"):
+        module.OfflineDecisionTools().fetch("laya-typed-decisions@pinned", "weights")

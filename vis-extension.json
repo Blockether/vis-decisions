@@ -5,6 +5,13 @@
   "description": "Train, resume, validate and export Laya, GLiNER, Decision 2.0 and D3 models.",
   "category": "tools",
   "alias": "decisions",
+  "grants": [
+    {
+      "path": "${workspace}",
+      "mode": "read_write",
+      "reason": "Read checkpoints and data, and write trained checkpoints, validation reports, and inference archives."
+    }
+  ],
   "$defs": {
     "CheckpointInfo": {
       "additionalProperties": false,
@@ -91,7 +98,7 @@
             "presenter": "generic",
             "show_start": false
           },
-          "doc": "Read the public Vis release catalog without downloading model weights.",
+          "doc": "Not available in the offline worker. Use the standalone Decisions library to list model revisions.",
           "id": "models",
           "parameters": [],
           "result": {
@@ -130,7 +137,7 @@
             "label": "Download training checkpoint",
             "presenter": "generic"
           },
-          "doc": "Download and verify the pinned training checkpoint, not dependencies.\n\nUse <id>@<revision> from models. Existing verified checkpoints are reused.\nLarge archives are joined from ordered parts and checked before extraction.",
+          "doc": "Not available in the offline worker. Use the standalone Decisions library to download a verified checkpoint.",
           "id": "fetch",
           "parameters": [
             {
@@ -155,7 +162,7 @@
             "presenter": "generic",
             "show_start": false
           },
-          "doc": "Verify every local checkpoint file and read its resumable step; no network.",
+          "doc": "Verify every local checkpoint file and read its saved step. Babashka supports Laya checkpoints only.",
           "id": "inspect_checkpoint",
           "parameters": [
             {
@@ -293,5 +300,5 @@
       ]
     }
   ],
-  "prompt": "Train, resume, validate and export decision models. Download only verified checkpoints. Use disjoint training and evaluation rows. Export without training, and package inference files only. Use the Decisions Python client to publish a model or activate an alias."
+  "prompt": "Inspect local checkpoints. In Python, train, validate, and export models with disjoint training and evaluation rows. Use the standalone Decisions library to list or download models, publish a model, or activate an alias."
 }

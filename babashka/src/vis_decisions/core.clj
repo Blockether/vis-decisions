@@ -1,82 +1,88 @@
 (ns vis-decisions.core
   (:require [babashka.fs :as fs]
-            [babashka.process :as proc]
             [cheshire.core :as json]
-            [vis.extension]))
+            [clojure.java.io :as io]
+            [clojure.string :as str]
+            [vis.extension :as vis])
+  (:import [java.io OutputStream]
+           [java.security DigestInputStream MessageDigest]))
 
-(def ^:private backend-script
-  (str (fs/canonicalize (fs/path (fs/parent *file*) "backend.py"))))
+(def ^:private required-files
+  #{"model.safetensors" "encoder/config.json" "rl_agent_config.json"
+    "tokenizer/tokenizer.json" "tokenizer/tokenizer_config.json"})
 
-(defn- workspace-root []
-  (let [service (or (resolve 'vis.extension/workspace-root)
-                    (throw (ex-info "Use a Vis build that supplies vis.extension/workspace-root." {})))
-        root (service)]
-    (when-not (and (string? root) (fs/absolute? root))
-      (throw (ex-info "Vis did not return an absolute workspace path." {})))
-    root))
+(defn- fail! [message]
+  (throw (ex-info message {})))
 
-(defn- backend-command []
-  (let [uv (or (fs/which "uv")
-               (throw (ex-info "Install uv on the Vis gateway PATH to run Decisions in Babashka." {})))]
-    [(str uv) "--no-config" "run" "--managed-python" "--python" "3.12"
-     "--script" backend-script]))
+(defn- checkpoint-root [path]
+  (let [path (fs/expand-home path)]
+    (if (fs/absolute? path)
+      (fs/canonicalize path)
+      (let [workspace (vis/workspace-root)]
+        (when-not (and (string? workspace) (fs/absolute? workspace))
+          (fail! "Vis did not return an absolute workspace path."))
+        (fs/canonicalize (fs/path workspace path))))))
 
-(defn- call-backend! [tool arguments]
-  ;; The same host library handles paths and checkpoints in both runtimes.
-  ;; Model-controlled values go only to its JSON input, never to a shell.
-  (let [command (backend-command)
-        opts {:dir (workspace-root)
-              :env (dissoc (into {} (System/getenv))
-                           "PYTHONPATH" "PYTHONHOME" "VIRTUAL_ENV" "CONDA_PREFIX")
-              :in (json/generate-string {:tool tool :arguments arguments})
-              :in-enc "UTF-8"
-              :out :string
-              :out-enc "UTF-8"
-              :err :discard
-              :shutdown proc/destroy-tree}
-        {:keys [exit out]} (try @(proc/process (assoc opts :cmd command))
-                                (catch java.io.IOException e
-                                  (throw (ex-info "Cannot start the Decisions backend. Check the uv installation."
-                                                  {} e))))]
-    (when-not (zero? exit)
-      (throw (ex-info (str "Cannot run the Decisions backend (exit " exit "). "
-                           "Check that uv can install Python 3.12 and the pinned Decisions release.")
-                      {})))
-    (let [reply (try (json/parse-string-strict out)
-                     (catch Exception e
-                       (throw (ex-info "The Decisions backend returned invalid JSON." {} e))))]
-      (cond
-        (and (map? reply) (= #{"error"} (set (keys reply))) (string? (get reply "error")))
-        (throw (ex-info (get reply "error") {}))
+(defn- read-json [path]
+  (json/parse-string-strict (slurp (fs/file path) :encoding "UTF-8")))
 
-        (and (map? reply) (= #{"result"} (set (keys reply))))
-        (get reply "result")
+(defn- file-sha256 [path]
+  (let [digest (MessageDigest/getInstance "SHA-256")]
+    (with-open [in (DigestInputStream. (io/input-stream (fs/file path)) digest)]
+      (.transferTo in (OutputStream/nullOutputStream)))
+    (apply str (map #(format "%02x" %) (.digest digest)))))
 
-        :else
-        (throw (ex-info "The Decisions backend returned an invalid reply." {}))))))
+(defn- inventory [root]
+  (let [files (volatile! {})]
+    (fs/walk-file-tree root
+      {:visit-file (fn [path _]
+                     (when (fs/sym-link? path)
+                       (fail! "Training checkpoint contains a symlink."))
+                     (when-not (fs/regular-file? path)
+                       (fail! "Training checkpoint contains a special file."))
+                     (let [name (str/join "/" (iterator-seq (.iterator (fs/relativize root path))))]
+                       (when (str/includes? name "\\")
+                         (fail! "Training checkpoint contains an unsafe path."))
+                       (when-not (#{"PROVENANCE.json" "LICENSE.txt" ".vis-verified"} name)
+                         (vswap! files assoc name path)))
+                     :continue)
+       :visit-file-failed (fn [_ error] (throw error))
+       :post-visit-dir (fn [_ error] (when error (throw error)) :continue)})
+    @files))
 
-(defn models []
-  (call-backend! "models" {}))
-
-(defn fetch [model-ref destination]
-  (call-backend! "fetch" {:model_ref model-ref :destination destination}))
+(defn- progress [metadata]
+  (if (contains? metadata "partial")
+    (let [{:strs [step max_steps fingerprint] :as row} (get metadata "partial")]
+      (when-not (and (map? row) (= #{"step" "max_steps" "fingerprint"} (set (keys row)))
+                     (integer? step) (integer? max_steps) (<= 1 step) (< step max_steps)
+                     (string? fingerprint) (re-matches #"[a-f0-9]{64}" fingerprint))
+        (fail! "Invalid partial training progress."))
+      [step max_steps])
+    [0 0]))
 
 (defn inspect-checkpoint [path]
-  (call-backend! "inspect_checkpoint" {:path path}))
-
-(defn train [checkpoint train-data eval-data training-config validation-policy output-dir]
-  (call-backend! "train" {:checkpoint checkpoint
-                         :train_data train-data
-                         :eval_data eval-data
-                         :training_config training-config
-                         :validation_policy validation-policy
-                         :output_dir output-dir}))
-
-(defn prepare [checkpoint eval-data validation-policy output-dir]
-  (call-backend! "prepare" {:checkpoint checkpoint
-                           :eval_data eval-data
-                           :validation_policy validation-policy
-                           :output_dir output-dir}))
-
-(defn package [inference-bundle destination]
-  (call-backend! "package" {:inference_bundle inference-bundle :destination destination}))
+  (let [root (checkpoint-root path)
+        provenance (fs/path root "PROVENANCE.json")]
+    (when-not (and (fs/regular-file? provenance) (not (fs/sym-link? provenance)))
+      (fail! "Training provenance is missing."))
+    (let [{:strs [model revision kind format files] :as metadata} (read-json provenance)
+          [step max-steps] (progress metadata)]
+      (when-not (= "laya-typed-decisions" model)
+        (fail! "Babashka inspects Laya checkpoints only. Use Decisions in Python for other models."))
+      (when-not (and (= "training" kind) (= "safetensors" format) (string? revision)
+                     (map? files) (every? #(contains? files %) required-files))
+        (fail! "Only a complete Laya safetensors training checkpoint is supported."))
+      (let [actual (inventory root)]
+        (when-not (= (set (keys actual)) (set (keys files)))
+          (fail! "Training checkpoint has untracked or missing files."))
+        (doseq [[name target] actual]
+          (let [{:strs [bytes sha256] :as item} (get files name)]
+            (when-not (and (map? item) (integer? bytes) (= bytes (fs/size target))
+                           (= sha256 (file-sha256 target)))
+              (fail! (str "Training checkpoint checksum failed: " name))))))
+      (let [encoder (read-json (fs/path root "encoder/config.json"))
+            heads (get (read-json (fs/path root "rl_agent_config.json")) "head_layers")]
+        (when-not (and (= "modernbert" (get encoder "model_type"))
+                       (integer? heads) (pos? heads))
+          (fail! "Only the complete Laya ModernBERT decision heads are supported.")))
+      {"model_id" model "revision" revision "path" (str root) "step" step "max_steps" max-steps})))

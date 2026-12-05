@@ -2,28 +2,26 @@
   (:require [vis-decisions.core :as tools]))
 
 (def vis-prompt
-  "Use (decisions/models) to list pinned model revisions. Use (decisions/fetch model-ref destination) to download a verified checkpoint. Use (decisions/train checkpoint train-data eval-data training-config validation-policy output-dir) to train or resume. Give separate training and evaluation rows. Use (decisions/prepare checkpoint eval-data validation-policy output-dir) to export without training. Use (decisions/package inference-bundle destination) to package only inference files. Training does not activate a gateway alias. To publish or activate a model, use the Decisions Python client.")
+  "Use decisions.inspect_checkpoint to verify a local Laya training checkpoint. Use the standalone Decisions library to list model revisions, download checkpoints, train, export or package models.")
 
-(defn- decisions--models
-  []
-  (tools/models))
+(defn- offline! []
+  (throw (ex-info "Network access is not available in the Decisions worker. Use the standalone Decisions library to list or download models." {})))
 
-(defn- decisions--fetch
-  [model-ref destination]
-  (tools/fetch model-ref destination))
+(defn- backend! []
+  (throw (ex-info "The Decisions model backend is not available in Babashka. Use the standalone Decisions library." {})))
 
-(defn- decisions--inspect-checkpoint
-  [path]
+(defn- decisions--models [] (offline!))
+
+(defn- decisions--fetch [_model-ref _destination] (offline!))
+
+(defn- decisions--inspect-checkpoint [path]
   (tools/inspect-checkpoint path))
 
-(defn- decisions--train
-  [checkpoint train-data eval-data training-config validation-policy output-dir]
-  (tools/train checkpoint train-data eval-data training-config validation-policy output-dir))
+(defn- decisions--train [_checkpoint _train-data _eval-data _training-config _validation-policy _output-dir]
+  (backend!))
 
-(defn- decisions--prepare
-  [checkpoint eval-data validation-policy output-dir]
-  (tools/prepare checkpoint eval-data validation-policy output-dir))
+(defn- decisions--prepare [_checkpoint _eval-data _validation-policy _output-dir]
+  (backend!))
 
-(defn- decisions--package
-  [inference-bundle destination]
-  (tools/package inference-bundle destination))
+(defn- decisions--package [_inference-bundle _destination]
+  (backend!))

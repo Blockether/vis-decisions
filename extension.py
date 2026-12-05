@@ -59,6 +59,22 @@ def _presentation(label):
     return render
 
 
+class OfflineDecisionTools(DecisionTools):
+    """Use local files only inside the worker."""
+
+    def models(self) -> list[ModelInfo]:
+        raise RuntimeError(
+            "Use the standalone Decisions library to list models. "
+            "The extension worker has no network access."
+        )
+
+    def fetch(self, model_ref: str, destination: str) -> CheckpointInfo:
+        raise RuntimeError(
+            "Use the standalone Decisions library to download a checkpoint. "
+            "The extension worker has no network access."
+        )
+
+
 ext = vis.Extension()
 
 
@@ -74,8 +90,8 @@ def _activity(method):
 
 
 for method in (
-    DecisionTools.models,
-    DecisionTools.fetch,
+    OfflineDecisionTools.models,
+    OfflineDecisionTools.fetch,
     DecisionTools.inspect_checkpoint,
     DecisionTools.train,
     DecisionTools.prepare,
@@ -83,4 +99,4 @@ for method in (
 ):
     ext.method(method, activity=_activity(method.__name__))
 
-ext.expose(DecisionTools(), name="decisions")
+ext.expose(OfflineDecisionTools(), name="decisions")
